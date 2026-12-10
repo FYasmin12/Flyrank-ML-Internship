@@ -1,0 +1,89 @@
+{
+  "seed": 42,
+  "model": "logistic_regression (grouped 5-fold, out-of-fold scores)",
+  "features": [
+    "search_volume",
+    "competition",
+    "cpc",
+    "word_count",
+    "char_count",
+    "content_age_days",
+    "days_since_last_update",
+    "log_impressions_prev_30d",
+    "log_clicks_prev_30d",
+    "log_sessions_prev_30d",
+    "days_with_impressions",
+    "days_with_sessions",
+    "ctr",
+    "avg_position",
+    "engagement_rate",
+    "scroll_rate",
+    "ai_traffic_pct",
+    "content_type",
+    "main_intent",
+    "competition_level",
+    "position_tier"
+  ],
+  "label": "trend_direction == 'down' (rule-defined proxy)",
+  "precision_at_k": {
+    "20": 0.9,
+    "50": 0.9,
+    "100": 0.9,
+    "500": 0.832
+  },
+  "base_rate": 0.542,
+  "monitoring_reference": {
+    "n_pages": 30000,
+    "n_clients": 32,
+    "base_rate": 0.542,
+    "share_prev30_zero": 0.113,
+    "median_days_since_update": 20.0,
+    "p50_by_fold": [
+      0.86,
+      0.88,
+      0.78,
+      0.9,
+      0.92
+    ],
+    "p50_min_fold": 0.78,
+    "p50_mean": 0.868
+  },
+  "reason_code_summary": [
+    {
+      "reason_code": "low_demand",
+      "pages": 11990,
+      "declining_share": 0.431,
+      "in_top500": 17
+    },
+    {
+      "reason_code": "stale_but_visible",
+      "pages": 7025,
+      "declining_share": 0.629,
+      "in_top500": 194
+    },
+    {
+      "reason_code": "page_one_asset",
+      "pages": 3875,
+      "declining_share": 0.557,
+      "in_top500": 47
+    },
+    {
+      "reason_code": "striking_distance",
+      "pages": 3136,
+      "declining_share": 0.639,
+      "in_top500": 66
+    },
+    {
+      "reason_code": "general_review",
+      "pages": 2840,
+      "declining_share": 0.59,
+      "in_top500": 80
+    },
+    {
+      "reason_code": "low_ctr_for_position",
+      "pages": 1134,
+      "declining_share": 0.736,
+      "in_top500": 96
+    }
+  ]
+}
