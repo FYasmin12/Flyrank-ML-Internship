@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Which web pages should a content team review first? A client-grouped ranking study</title>
+<meta name="description" content="A research write-up on ranking web pages for review using anonymized search data: a transparent rule versus learned models, validated by holding out whole clients, with a ranked action playbook and honest limits.">
+<meta name="color-scheme" content="light dark">
+<style>
+:root{--bg:#fbfaf7;--card:#ffffff;--text:#1d2330;--muted:#5b6475;--accent:#1f6f5c;--blue:#4a6fa5;--warn:#b5442f;--rule:#e1ddd2;--soft:#f1efe8;--link:#1a5fa8}
+@media (prefers-color-scheme: dark){:root{--bg:#12161d;--card:#181d26;--text:#e6e9ef;--muted:#9aa4b5;--accent:#5fc3a5;--blue:#8fb0e0;--warn:#e8836f;--rule:#2a303b;--soft:#1d232e;--link:#8fc2ff}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:18px/1.65 Georgia,"Times New Roman",serif}
+.wrap{max-width:46rem;margin:0 auto;padding:2.2rem 1.2rem 4rem}
+h1,h2,h3,.kicker,.meta,nav,table,figcaption,.note,.tag,footer{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+h1{font-size:2rem;line-height:1.2;margin:.3rem 0 .6rem}
+h2{font-size:1.4rem;margin:2.6rem 0 .6rem;padding-top:1.2rem;border-top:1px solid var(--rule)}
+h3{font-size:1.05rem;margin:1.6rem 0 .3rem}
+p{margin:.7rem 0}
+a{color:var(--link)}
+.kicker{color:var(--accent);font-weight:700;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase}
+.meta{color:var(--muted);font-size:.9rem}
+nav{margin:1.2rem 0 0;font-size:.88rem;display:flex;flex-wrap:wrap;gap:.4rem .9rem}
+.abstract{background:var(--soft);border-left:4px solid var(--accent);padding:1rem 1.2rem;border-radius:4px;margin:1.6rem 0 0}
+.abstract h2{margin:0 0 .4rem;padding:0;border:0;font-size:1.05rem}
+.abstract p{margin:0;font-size:1rem;line-height:1.6}
+.scroll{overflow-x:auto;margin:1rem 0}
+table{border-collapse:collapse;width:100%;font-size:.88rem;min-width:30rem}
+th,td{padding:.45rem .6rem;border-bottom:1px solid var(--rule);text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+tr.best td{font-weight:700}
+tr.leak td{color:var(--warn)}
+figure{margin:1.6rem 0;padding:0}
+figcaption{font-size:.88rem;color:var(--muted);margin-top:.4rem;line-height:1.5}
+figcaption b{color:var(--text)}
+.chart{width:100%;height:auto;display:block}
+.chart .grid{stroke:var(--rule);stroke-width:1}
+.chart .baseline{stroke:var(--warn);stroke-width:1.5;stroke-dasharray:5 4}
+.chart text{font-family:system-ui,sans-serif;fill:var(--text)}
+.chart .tick{font-size:11px;fill:var(--muted)}
+.chart .lab{font-size:13px}
+.chart .val{font-size:13px;font-weight:600}
+.bar-accent{fill:var(--accent)}.bar-blue{fill:var(--blue)}.bar-muted{fill:var(--muted);opacity:.55}.bar-warn{fill:var(--warn);opacity:.8}
+.note{background:var(--soft);border-radius:6px;padding:.7rem 1rem;font-size:.9rem;margin:1rem 0}
+ul,ol{padding-left:1.3rem}
+li{margin:.35rem 0}
+code{font:.85em ui-monospace,Menlo,Consolas,monospace;background:var(--soft);padding:.05em .3em;border-radius:3px}
+.tag{display:inline-block;font-size:.72rem;font-weight:700;padding:.1rem .5rem;border-radius:999px;background:var(--soft);color:var(--muted);margin-right:.3rem}
+footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--rule);font-size:.85rem;color:var(--muted)}
+@media (max-width:560px){body{font-size:17px}h1{font-size:1.6rem}}
+@media print{nav{display:none}body{font-size:12pt}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+<div class="kicker">Research write-up · FlyRank ML Internship capstone</div>
+<h1>Which web pages should a content team review first?</h1>
+<p class="meta">A client-grouped ranking study on anonymized search data (Lane 2: refresh / content opportunity scoring)<br>
+<strong>Fahmida Yasmin</strong> · December 2026 · <a href="https://github.com/FYasmin12/Flyrank-ML-Internship">Code and notebooks</a></p>
+<nav aria-label="Sections">
+<a href="#intro">Problem</a><a href="#data">Data</a><a href="#method">Method</a><a href="#results">Results</a><a href="#limits">Limitations</a><a href="#recs">Recommendations</a><a href="#repro">Reproducibility</a><a href="#credit">Data credit</a>
+</nav>
+<section class="abstract" aria-labelledby="abs">
+<h2 id="abs">Abstract</h2>
+<p>Content teams cannot review every page, so which pages should they open first? We use an anonymized sample of 30,000 pages from 32 clients (Search Console and Analytics metrics) and label a page “declining” when its impressions in the last 30 days fall more than 20% below the previous 30 days, which applies to 54% of pages. We compare a transparent hand-written rule with logistic regression, a depth-3 decision tree and a random forest, validated by holding out whole clients in five folds after removing features that leak the label. Across folds, the top 50 pages of the logistic regression averaged 0.87 declining pages against a 0.54 base rate and 0.53 for the hand rule, while a random forest that looked near-perfect on a random split (0.98) fell to 0.78 once clients were held out. The output is a ranked review queue with plain reason codes for human editors; it is decision-support on a rule-defined proxy label, not evidence that any refresh causes recovery.</p>
+</section>
+</header>
+
+<main>
+
+<h2 id="intro">1. Introduction: the problem</h2>
+<p>Picture an editor with a list of thousands of pages and a few hours this week. Opening pages at random wastes most of that time, because about half the pages are not in trouble. Opening the “right” ones first is a ranking problem: put the pages most worth a look at the top of the list.</p>
+<p>A wrong call costs differently in each direction. Reviewing a healthy page wastes limited hours. Missing a declining page that still earns real demand leaves it losing visibility unnoticed. The decision is which pages a person opens first, and the action is a human choice to refresh, rewrite, protect or monitor each one.</p>
+<p><strong>Research question.</strong> Can a model rank pages so that the top of the list is mostly declining pages, <em>on clients it has never seen</em>, and does it beat a simple rule a person could write in a minute?</p>
+
+<h2 id="data">2. Data</h2>
+<p><strong>Source.</strong> The FlyRank ML Internship starter release: an anonymized slice of content-performance data with 30,000 pages and 44 columns from 32 pseudonymous clients. It contains no client names, domains, URLs, page titles or keywords; page and client identifiers are hashed and were used only for grouping, never as features. The full warehouse release (about 79 million rows) was <em>not</em> used for the results below.</p>
+<p><strong>Table.</strong> One flat table (<code>data/raw/content_refresh_anonymized.csv</code> in the repository), one row per page; no joins were needed.</p>
+<p><strong>Windows and label.</strong> Metrics cover a trailing 90-day window, with impressions also split into the last 30 days and the previous 30 days. A page is labelled “declining” when its last-30-day impressions are more than 20% below the previous 30 days (16,262 of 30,000 pages, 54.2%). The label is a rule applied to observed data, so it is a <strong>proxy</strong>, not a measured future outcome.</p>
+<div class="scroll"><table>
+<thead><tr><th>Handled</th><th>What I did</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>trend_direction, trend_pct, last-30-day columns</td><td>excluded</td><td>the label is built from them</td></tr>
+<tr><td>90-day totals (impressions, clicks, sessions)</td><td>excluded</td><td>90-day total minus previous-30 tracks last-30 (correlation 0.93), so they partly rebuild the label</td></tr>
+<tr><td>Client and page identifiers</td><td>grouping only</td><td>pseudonyms; used to split folds, never as features</td></tr>
+<tr><td>word_count</td><td>median-imputed</td><td>missing for 25.7% of pages</td></tr>
+<tr><td>avg_position = 0</td><td>left as recorded</td><td>1,205 pages have no position; a limitation</td></tr>
+</tbody></table></div>
+<p>Every page in the sample has impressions in the 90-day window, a filter on a window that contains the label window; I do not know exactly how the sample was drawn.</p>
+
+<h2 id="method">3. Methodology</h2>
+<p><strong>Assumptions.</strong> (1) The last-30 and previous-30 day windows are comparable, with no correction for seasonality or campaigns. (2) A rule-based “declining” label is a reasonable stand-in for “worth a reviewer’s attention”. (3) Clients behave independently enough for client-grouped folds to approximate new clients. (4) The sample is representative of the wider portfolio, which I cannot verify.</p>
+<p><strong>Decision moment.</strong> The model should only use what a reviewer could know before the label window: static content facts (age, days since last update, word count, search volume, cost per click, competition), traffic in the <em>previous</em> 30 days, and 90-day ratios and counts (click-through rate, average position, days with impressions, engagement). In total 17 numeric and 4 categorical features.</p>
+<p><strong>Baseline.</strong> A transparent rule: score = previous-30-day impressions, counted only for pages not updated in 90+ days that sit on page 1, in striking distance (positions 11–20) or on pages 3–5. It was written from signal checks, before any model.</p>
+<p><strong>Models.</strong> Logistic regression (standardized, class-balanced), a decision tree of depth 3 (readable), and a random forest (200 trees, depth 10). Models are compared on the same folds and metric; seed 42.</p>
+<p><strong>Validation.</strong> Five folds <em>grouped by client</em>: every client sits in exactly one test fold, so a model is always tested on clients it never saw. I report the mean and spread across folds. The main metric is <strong>Precision@K</strong>: of the K pages ranked first, the share that are labelled declining. AUC is reported as a check on the whole ranking.</p>
+<p><strong>Leakage checks.</strong> (1) Label-derived columns removed. (2) A single-feature screen: no one column is close to the answer (best single-feature AUC 0.62). (3) A deliberate test: adding the three 90-day totals raised Precision@50 from 0.87 to 0.96 while AUC moved only from 0.74 to 0.76, a partial leak, so they stay out. (4) A before/after comparison of random versus client-grouped splits (below).</p>
+
+<h2 id="results">4. Results</h2>
+<p>All rows below use the same five client-grouped folds. The base rate is the precision of picking pages at random.</p>
+<div class="scroll"><table>
+<thead><tr><th>Method</th><th>P@20</th><th>P@50 (sd)</th><th>P@100</th><th>AUC</th></tr></thead>
+<tbody>
+<tr><td>Base rate (random picks)</td><td>0.54</td><td>0.54</td><td>0.54</td><td>0.50</td></tr>
+<tr><td>Hand-written rule</td><td>0.53</td><td>0.53 (0.15)</td><td>0.55</td><td>n/a</td></tr>
+<tr><td>Decision tree, depth 3</td><td>0.67</td><td>0.70 (0.06)</td><td>0.68</td><td>0.66</td></tr>
+<tr><td>Random forest</td><td>0.76</td><td>0.78 (0.15)</td><td>0.76</td><td>0.72</td></tr>
+<tr class="best"><td>Logistic regression</td><td>0.89</td><td>0.87 (0.05)</td><td>0.84</td><td>0.74</td></tr>
+</tbody></table></div>
+<figure>
+<svg viewBox="0 0 640 244" role="img" aria-label="Bar chart of Precision at 50 averaged over five client-grouped folds: base rate 0.54, hand rule 0.53, decision tree 0.70, random forest 0.78, logistic regression 0.87." class="chart">
+<line x1="190.0" y1="10" x2="190.0" y2="222" class="grid"/>
+<text x="190.0" y="238" class="tick" text-anchor="middle">0.00</text>
+<line x1="285.0" y1="10" x2="285.0" y2="222" class="grid"/>
+<text x="285.0" y="238" class="tick" text-anchor="middle">0.25</text>
+<line x1="380.0" y1="10" x2="380.0" y2="222" class="grid"/>
+<text x="380.0" y="238" class="tick" text-anchor="middle">0.50</text>
+<line x1="475.0" y1="10" x2="475.0" y2="222" class="grid"/>
+<text x="475.0" y="238" class="tick" text-anchor="middle">0.75</text>
+<line x1="570.0" y1="10" x2="570.0" y2="222" class="grid"/>
+<text x="570.0" y="238" class="tick" text-anchor="middle">1.00</text>
+<text x="180" y="33.7" class="lab" text-anchor="end">Base rate (random picks)</text>
+<rect x="190" y="16" width="206.0" height="26" rx="3" class="bar-muted"/>
+<text x="404.0" y="33.7" class="val">0.54</text>
+<text x="180" y="73.7" class="lab" text-anchor="end">Hand-written rule</text>
+<rect x="190" y="56" width="200.6" height="26" rx="3" class="bar-muted"/>
+<text x="398.6" y="73.7" class="val">0.53 (sd 0.15)</text>
+<text x="180" y="113.7" class="lab" text-anchor="end">Decision tree, depth 3</text>
+<rect x="190" y="96" width="266.0" height="26" rx="3" class="bar-blue"/>
+<text x="464.0" y="113.7" class="val">0.70 (sd 0.06)</text>
+<text x="180" y="153.7" class="lab" text-anchor="end">Random forest</text>
+<rect x="190" y="136" width="296.4" height="26" rx="3" class="bar-blue"/>
+<text x="494.4" y="153.7" class="val">0.78 (sd 0.15)</text>
+<text x="180" y="193.7" class="lab" text-anchor="end">Logistic regression</text>
+<rect x="190" y="176" width="329.8" height="26" rx="3" class="bar-accent"/>
+<text x="527.8" y="193.7" class="val">0.87 (sd 0.05)</text>
+<line x1="396.0" y1="8" x2="396.0" y2="222" class="baseline"/>
+</svg>
+<figcaption><b>Figure 1.</b> Precision@50 by method, mean over five client-grouped folds. Dashed line: base rate. <b>Takeaway:</b> the hand rule did no better than random picking, and the simplest learned model was both the strongest and the most stable.</figcaption>
+</figure>
+<p>The ranking quality is moderate overall (AUC 0.74) even though the very top of the list is strong, so the model is best read as a tool for choosing the first pages to open, not as a verdict on every page.</p>
+
+<h3>Why the validation design matters</h3>
+<figure>
+<svg viewBox="0 0 640 300" role="img" aria-label="Grouped column chart of Precision at 50. Logistic regression: 0.88 on a random split and 0.87 with clients held out. Random forest: 0.98 on a random split and 0.78 with clients held out." class="chart">
+<line x1="50" y1="250.0" x2="620" y2="250.0" class="grid"/>
+<text x="42" y="254.0" class="tick" text-anchor="end">0.00</text>
+<line x1="50" y1="192.5" x2="620" y2="192.5" class="grid"/>
+<text x="42" y="196.5" class="tick" text-anchor="end">0.25</text>
+<line x1="50" y1="135.0" x2="620" y2="135.0" class="grid"/>
+<text x="42" y="139.0" class="tick" text-anchor="end">0.50</text>
+<line x1="50" y1="77.5" x2="620" y2="77.5" class="grid"/>
+<text x="42" y="81.5" class="tick" text-anchor="end">0.75</text>
+<line x1="50" y1="20.0" x2="620" y2="20.0" class="grid"/>
+<text x="42" y="24.0" class="tick" text-anchor="end">1.00</text>
+<line x1="50" y1="125.8" x2="620" y2="125.8" class="baseline"/>
+<rect x="134.5" y="47.6" width="54" height="202.4" rx="3" class="bar-warn"/>
+<text x="161.5" y="41.6" class="val" text-anchor="middle">0.88</text>
+<rect x="196.5" y="50.4" width="54" height="199.6" rx="3" class="bar-accent"/>
+<text x="223.5" y="44.4" class="val" text-anchor="middle">0.87</text>
+<text x="192.5" y="274" class="lab" text-anchor="middle">Logistic regression</text>
+<rect x="419.5" y="25.5" width="54" height="224.5" rx="3" class="bar-warn"/>
+<text x="446.5" y="19.5" class="val" text-anchor="middle">0.98</text>
+<rect x="481.5" y="70.6" width="54" height="179.4" rx="3" class="bar-accent"/>
+<text x="508.5" y="64.6" class="val" text-anchor="middle">0.78</text>
+<text x="477.5" y="274" class="lab" text-anchor="middle">Random forest</text>
+<rect x="50" y="286" width="12" height="12" rx="2" class="bar-warn"/>
+<text x="68" y="296" class="tick">Random split of pages (before)</text>
+<rect x="280" y="286" width="12" height="12" rx="2" class="bar-accent"/>
+<text x="298" y="296" class="tick">Whole clients held out (after)</text>
+</svg>
+<figcaption><b>Figure 2.</b> The same models and features under two splits. <b>Takeaway:</b> the random forest dropped from 0.98 to 0.78 once whole clients were held out, while logistic regression barely moved (0.88 to 0.87), and the model ranking flipped.</figcaption>
+</figure>
+<p>Pages from one client look alike, so a random split lets a flexible model pick up client-specific patterns and look better than it is. A likely reason for the flip is that the forest used those patterns; this was not tested directly.</p>
+
+<h3>Leakage ablation</h3>
+<div class="scroll"><table>
+<thead><tr><th>Feature set (client-grouped)</th><th>P@50</th><th>AUC</th><th>Verdict</th></tr></thead>
+<tbody>
+<tr><td>Static content facts only</td><td>0.53</td><td>0.53</td><td>no signal alone</td></tr>
+<tr><td>Static + previous-30-day traffic</td><td>0.84</td><td>0.70</td><td>keeps most of the result</td></tr>
+<tr class="best"><td>Final set (adds 90-day ratios and counts)</td><td>0.87</td><td>0.74</td><td>used</td></tr>
+<tr class="leak"><td>Final set + 90-day totals</td><td>0.96</td><td>0.76</td><td>removed: partial leak</td></tr>
+</tbody></table></div>
+
+<h3>What the errors look like</h3>
+<p>Out of fold, 90 of the top 100 pages are labelled declining. The wrong cases are high-traffic page-one or striking-distance pages (roughly 700 to 9,500 previous-30-day impressions) that stayed stable or grew: a big previous month is not always followed by a drop. The missed cases are declining pages with modest previous traffic, which score near zero because nothing in the features explains why they fell. The strongest signal by far is previous-30-day impressions, which is also the denominator of the label, so part of that signal may be regression to the mean rather than real decay.</p>
+
+<h2 id="limits">5. Limitations and honest framing</h2>
+<ul>
+<li><strong>Proxy label.</strong> “Declining” is a rule on two adjacent 30-day windows. A high score means a page looks like pages labelled declining, not that it will decline or why.</li>
+<li><strong>One snapshot, no time split.</strong> The sample has no usable dates, so a time-aware test was not possible. Results may not hold on later periods or new clients.</li>
+<li><strong>Few clients.</strong> There are 32 clients; one holds 23% of pages and 46% of the top 100. Spread across folds is large for the random forest (sd 0.15), and tree-ensemble numbers shift a few points across library versions (0.76 to 0.78 in my reruns).</li>
+<li><strong>Overlapping windows.</strong> The 90-day ratios overlap the label window. The headline survives without them (Precision@50 0.84 with static and previous-30 features only), but the overlap is not zero.</li>
+<li><strong>Data gaps.</strong> word_count is missing for 25.7% of pages, 1,205 pages have no position, and “days since update” is lumpy: two values (20 and 104 days) cover about two thirds of pages, which looks like bulk updates.</li>
+<li><strong>No causal claim.</strong> Pages not updated for 91+ days were labelled declining slightly more often (0.61 vs 0.51), but within the 10 clients having both groups the gap shrinks to +0.05 (weighted) and about 0.00 (unweighted). Pages that get updated are not chosen at random, so nothing here shows that a refresh helps.</li>
+<li><strong>Modest baseline.</strong> The hand rule is one simple rule; a better-tuned rule could do better.</li>
+</ul>
+
+<h2 id="recs">6. Ranked recommendations (action playbook)</h2>
+<p>The queue ranks every page by the logistic-regression score, computed out of fold. Each page also gets <strong>one</strong> plain reason code (a rule on observed fields, first match wins), which describes the page’s state and is not the model’s inner reasoning. Reason codes are ordered below by their observed declining share in this sample.</p>
+<figure>
+<svg viewBox="0 0 640 284" role="img" aria-label="Bar chart of the observed share of pages labelled declining by reason code, from 0.74 for low CTR for position down to 0.43 for low demand; the overall base rate is 0.54." class="chart">
+<line x1="215.0" y1="10" x2="215.0" y2="262" class="grid"/>
+<text x="215.0" y="278" class="tick" text-anchor="middle">0.00</text>
+<line x1="303.8" y1="10" x2="303.8" y2="262" class="grid"/>
+<text x="303.8" y="278" class="tick" text-anchor="middle">0.25</text>
+<line x1="392.5" y1="10" x2="392.5" y2="262" class="grid"/>
+<text x="392.5" y="278" class="tick" text-anchor="middle">0.50</text>
+<line x1="481.2" y1="10" x2="481.2" y2="262" class="grid"/>
+<text x="481.2" y="278" class="tick" text-anchor="middle">0.75</text>
+<line x1="570.0" y1="10" x2="570.0" y2="262" class="grid"/>
+<text x="570.0" y="278" class="tick" text-anchor="middle">1.00</text>
+<text x="205" y="33.7" class="lab" text-anchor="end">Low CTR for position (n=1,134)</text>
+<rect x="215" y="16" width="261.3" height="26" rx="3" class="bar-accent"/>
+<text x="484.3" y="33.7" class="val">0.74</text>
+<text x="205" y="73.7" class="lab" text-anchor="end">Striking distance (n=3,136)</text>
+<rect x="215" y="56" width="226.8" height="26" rx="3" class="bar-accent"/>
+<text x="449.8" y="73.7" class="val">0.64</text>
+<text x="205" y="113.7" class="lab" text-anchor="end">Stale but visible (n=7,025)</text>
+<rect x="215" y="96" width="223.3" height="26" rx="3" class="bar-accent"/>
+<text x="446.3" y="113.7" class="val">0.63</text>
+<text x="205" y="153.7" class="lab" text-anchor="end">General review (n=2,840)</text>
+<rect x="215" y="136" width="209.4" height="26" rx="3" class="bar-blue"/>
+<text x="432.4" y="153.7" class="val">0.59</text>
+<text x="205" y="193.7" class="lab" text-anchor="end">Page-one asset (n=3,875)</text>
+<rect x="215" y="176" width="197.7" height="26" rx="3" class="bar-blue"/>
+<text x="420.7" y="193.7" class="val">0.56</text>
+<text x="205" y="233.7" class="lab" text-anchor="end">Low demand (n=11,990)</text>
+<rect x="215" y="216" width="153.0" height="26" rx="3" class="bar-muted"/>
+<text x="376.0" y="233.7" class="val">0.43</text>
+<line x1="407.4" y1="8" x2="407.4" y2="262" class="baseline"/>
+</svg>
+<figcaption><b>Figure 3.</b> Observed share of pages labelled declining by reason code (dashed line: base rate 0.54). <b>Takeaway:</b> low-CTR page-one pages and striking-distance pages carry the highest observed share; low-demand pages sit below the base rate.</figcaption>
+</figure>
+<ol>
+<li><strong>Work the queue from the top, with a per-client cap.</strong> In the pooled queue, 90 of the top 100 are labelled declining, against about 54 for random picks, roughly 36 more, with about 10 wasted reviews. At an <em>assumed</em> 10 minutes per page that is about 17 reviewer-hours. Cap pages per client, because one client fills 46% of the top 100.</li>
+<li><strong>Review snippets on low-CTR page-one pages</strong> (0.74 declining, n=1,134). Suggested action: rewrite title or meta description.</li>
+<li><strong>Review striking-distance pages</strong> (0.64, n=3,136). Suggested action: relevance and internal-link refresh.</li>
+<li><strong>Review stale but visible pages</strong> (0.63, n=7,025). Suggested action: refresh, with the caution above that the staleness link is weak within clients.</li>
+<li><strong>Protect page-one assets</strong> (0.56, n=3,875). Check before any edit.</li>
+<li><strong>Deprioritize low-demand pages</strong> (0.43, n=11,990). Monitor only.</li>
+</ol>
+<h3>Human review and what not to automate</h3>
+<p>Before acting on a row, a person checks that the problem is real, whether the previous month was a one-off spike, and whether the page was recently or bulk-updated, and records accept or reject with a reason. Do <strong>not</strong> automate publishing or rewriting, pruning, merging or redirecting pages, or any action on pages with under 100 previous-30-day impressions or no recorded position. Do not read the score as “a refresh will help”, and do not reuse the queue on new clients without re-validating it.</p>
+<h3>Light monitoring plan</h3>
+<p>This is a plan, not a deployment, and the thresholds are my own choices. Once the next period’s labels exist, recompute Precision@50 of the previous queue and investigate if it falls below 0.78 (the weakest fold) or within 0.10 of the base rate. Investigate drift if the share of pages with no previous-30-day impressions (11.3% now) moves by more than 5 points, or if many new clients join. If reviewers reject more than 30% of the top 50, revisit the reason codes first. Retrain at least quarterly.</p>
+
+<h2 id="repro">7. Reproducibility</h2>
+<p>Everything is in the public repository: <a href="https://github.com/FYasmin12/Flyrank-ML-Internship">github.com/FYasmin12/Flyrank-ML-Internship</a>. Seed 42 throughout; results above were produced with scikit-learn 1.6.1 on Google Colab, and tree-ensemble numbers can shift a few points on other versions.</p>
+<ul>
+<li>Framing: <a href="https://github.com/FYasmin12/Flyrank-ML-Internship/blob/main/work/notebooks/w01_research_question.ipynb">research question</a> · <a href="https://github.com/FYasmin12/Flyrank-ML-Internship/blob/main/work/notebooks/w02_ml_task_framing.ipynb">ML task framing</a></li>
+<li>Modeling and validation: <a href="https://github.com/FYasmin12/Flyrank-ML-Internship/blob/main/work/notebooks/w05_model.ipynb">model vs baseline</a> · <a href="https://github.com/FYasmin12/Flyrank-ML-Internship/blob/main/work/notebooks/w06_validation_audit.ipynb">validation and leakage audit</a></li>
+<li>Playbook: <a href="https://github.com/FYasmin12/Flyrank-ML-Internship/blob/main/work/notebooks/w07_action_playbook.ipynb">action playbook</a>; the numbers above trace to <code>work/outputs/w07_metrics.json</code>.</li>
+</ul>
+<p>To rerun the starter pipeline from a fresh clone: <code>pip install -r requirements.txt</code>, then <code>python scripts/run_all.py</code>. The data file is not redistributed here beyond the repository’s own starter slice, and the ranked queue is regenerated by the playbook notebook rather than committed.</p>
+
+<h2 id="credit">8. Acknowledgments and data credit</h2>
+<p><strong>Built on the FlyRank ML Internship dataset</strong> (<a href="https://flyrank.ai">flyrank.ai</a>). Thanks to the FlyRank ML Internship program and its mentors for the data, the guided notebooks and the reviewing habits this write-up tries to follow.</p>
+
+</main>
+
+<footer>
+<p>Claims on this page are observed, measured, directional or decision-support. They describe one anonymized sample, use a rule-defined proxy label, and make no causal claim. No client names, URLs or raw queries appear anywhere on this page.</p>
+</footer>
+</div>
+</body>
+</html>
